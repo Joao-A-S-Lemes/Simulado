@@ -96,7 +96,7 @@ app.MapGet("/api/consumidor/buscar/{cpf}", ([FromRoute] string cpf, [FromService
     });  
 });
 
-app.MapPost("/api/consumidor/alterar/{cpf}", ([FromRoute] string cpf, [FromBody] Consumidor consumidorAlterado, [FromServices] AppDataContext ctx) =>
+app.MapPut("/api/consumidor/alterar/{cpf}", ([FromRoute] string cpf, [FromBody] Consumidor consumidorAlterado, [FromServices] AppDataContext ctx) =>
 {
     //Busca do consumidor
     string cpfTratado = new string(cpf.Where(char.IsDigit).ToArray());

@@ -15,7 +15,7 @@ GET http://localhost:5100/api/consumidor/listar
 GET http://localhost:5100/api/consumidor/buscar/123.456.789-00
 
 ### Alterar
-POST http://localhost:5100/api/consumidor/alterar/123.456.789-00
+PUT http://localhost:5100/api/consumidor/alterar/123.456.789-00
 Content-Type: application/json
 
 {
