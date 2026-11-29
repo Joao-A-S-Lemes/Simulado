@@ -145,7 +145,7 @@ app.MapDelete("/api/consumidor/remover/{cpf}", ([FromRoute] string cpf, [FromSer
     Consumidor? consumidorEncontrado = ctx.Consumidores.FirstOrDefault(x => x.Cpf == cpfTratado);
     if (consumidorEncontrado is null)
     {
-        return Results.NotFound("Participante não encontrado!");
+        return Results.NotFound("Consumidor não encontrado!");
     }
     //Nao pode remover quem ja tem fatura
     bool temPartida = ctx.Faturas.Any(p =>
@@ -157,6 +157,35 @@ app.MapDelete("/api/consumidor/remover/{cpf}", ([FromRoute] string cpf, [FromSer
     ctx.Consumidores.Remove(consumidorEncontrado);
     ctx.SaveChanges();
     return Results.Ok(consumidorEncontrado);
+});
+
+app.MapPost("api/fatura/cadastrar", ([FromBody] Fatura fatura, [FromServices] AppDataContext ctx) =>
+{
+    Consumidor? consumidor = ctx.Consumidores.Find(fatura.ConsumidorId);
+    if (consumidor is null)
+    {
+        return Results.NotFound("Consumidor não encontrado.");
+    }
+
+    if (fatura.Mes < 1 || fatura.Mes > 12)
+    {
+        Results.BadRequest("Mes invalido");
+    }
+
+    if (fatura.Ano < 2000)
+    {
+        Results.BadRequest("Ano invalido");
+    }
+
+    if (fatura.ConsumoKwh < 0)
+    {
+        Results.BadRequest("Consumo invalido");
+    }
+
+    fatura.Consumidor = consumidor;     
+    ctx.Faturas.Add(fatura);
+    ctx.SaveChanges();
+    return Results.Created("", fatura); 
 });
 
 app.Run();

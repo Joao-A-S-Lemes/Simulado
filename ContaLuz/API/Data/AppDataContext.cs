@@ -16,5 +16,9 @@ public class AppDataContext : DbContext
         modelBuilder.Entity<Consumidor>()
             .HasIndex(p => p.Cpf)
             .IsUnique();
+
+        modelBuilder.Entity<Fatura>()
+            .HasIndex(p => p.Consumidor)
+            .IsUnique();
     }
 }
