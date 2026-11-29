@@ -11,3 +11,17 @@ Content-Type: application/json
 ### Listar
 GET http://localhost:5100/api/consumidor/listar
 
+### Buscar
+GET http://localhost:5100/api/consumidor/buscar/123.456.789-00
+
+### Alterar
+POST http://localhost:5100/api/consumidor/alterar/123.456.789-00
+Content-Type: application/json
+
+{
+    "Nome": "Pedro Paulo Macedo",
+    "Cidade": "Campo Largo"
+}
+
+### Remover
+DELETE  http://localhost:5100/api/consumidor/remover/123.456.789-00

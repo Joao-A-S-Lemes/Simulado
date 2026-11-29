@@ -9,7 +9,7 @@ var app = builder.Build();
 
 app.MapGet("/", () => "Conta de Luz");
 
-app.MapGet("/api/consumidor/cadastrar", ([FromBody] Consumidor request, [FromServices] AppDataContext ctx) =>
+app.MapPost("/api/consumidor/cadastrar", ([FromBody] Consumidor request, [FromServices] AppDataContext ctx) =>
 {
     // Verifica a existencia da requisicao
     if (request is null)
@@ -47,6 +47,13 @@ app.MapGet("/api/consumidor/cadastrar", ([FromBody] Consumidor request, [FromSer
     //Deixa apenas a primeira letra maiuscula
     string cidadeFinal = char.ToUpper(cidadeTratada[0]) + cidadeTratada.Substring(1);
 
+    //Verifica a existencia de um consumidor a partir do cpf, nao pelo nome pois o nome pode se repetir
+    Consumidor? participanteEncontrado = ctx.Consumidores.FirstOrDefault(x => x.Cpf == cpfTratado);
+    if (participanteEncontrado is not null)
+    {
+        return Results.BadRequest("Esse participante já foi cadastrado!");
+    }
+
     //Gravacao
     Consumidor consumidor = new Consumidor
     {
@@ -69,6 +76,87 @@ app.MapGet("/api/consumidor/listar", ([FromServices] AppDataContext ctx) =>
         return Results.NotFound("Nenhum consumidor cadastrado.");
     }
     return Results.Ok(ctx.Consumidores.ToList());
+});
+
+app.MapGet("/api/consumidor/buscar/{cpf}", ([FromRoute] string cpf, [FromServices] AppDataContext ctx) =>
+{
+    string cpfTratado = new string(cpf.Where(char.IsDigit).ToArray());
+    Consumidor? consumidorEncontrado = ctx.Consumidores.FirstOrDefault(x => x.Cpf == cpfTratado);
+    if (consumidorEncontrado is null)
+    {
+        return Results.NotFound("Consumidor não encontrado!");
+    }
+
+    return Results.Ok(new
+    {
+        consumidorEncontrado.Id,
+        consumidorEncontrado.Nome,
+        consumidorEncontrado.Cpf,
+        consumidorEncontrado.Cidade
+    });  
+});
+
+app.MapPost("/api/consumidor/alterar/{cpf}", ([FromRoute] string cpf, [FromBody] Consumidor consumidorAlterado, [FromServices] AppDataContext ctx) =>
+{
+    //Busca do consumidor
+    string cpfTratado = new string(cpf.Where(char.IsDigit).ToArray());
+    Consumidor? consumidorEncontrado = ctx.Consumidores.FirstOrDefault(x => x.Cpf == cpfTratado);
+    if (consumidorEncontrado is null)
+    {
+        return Results.NotFound("Consumidor não encontrado!");
+    }
+
+    // Verifica se o nome esta vazio
+    if (string.IsNullOrWhiteSpace(consumidorAlterado.Nome))
+    {
+        return Results.BadRequest("O nome não pode ser vazio.");
+    }
+    string nomeTratado = consumidorAlterado.Nome.Trim();
+
+    //Verifica se cidade esta vazio
+    if (string.IsNullOrWhiteSpace(consumidorAlterado.Cidade))
+    {
+        return Results.BadRequest("O campo Cidade não pode ser vazio");
+    }
+    //Deixa tudo em minusculo
+    string cidadeTratada = consumidorAlterado.Cidade.ToLower().Trim();
+    //Deixa apenas a primeira letra maiuscula
+    string cidadeFinal = char.ToUpper(cidadeTratada[0]) + cidadeTratada.Substring(1);
+
+    //Mudancas
+    consumidorEncontrado.Nome = nomeTratado;
+    consumidorEncontrado.Cidade = cidadeFinal;
+
+    ctx.SaveChanges();
+
+    return Results.Ok(new
+    {   
+        consumidorEncontrado.Id,
+        consumidorEncontrado.Nome,
+        consumidorEncontrado.Cidade
+
+    });
+
+});
+
+app.MapDelete("/api/consumidor/remover/{cpf}", ([FromRoute] string cpf, [FromServices] AppDataContext ctx) =>
+{
+    string cpfTratado = new string(cpf.Where(char.IsDigit).ToArray());
+    Consumidor? consumidorEncontrado = ctx.Consumidores.FirstOrDefault(x => x.Cpf == cpfTratado);
+    if (consumidorEncontrado is null)
+    {
+        return Results.NotFound("Participante não encontrado!");
+    }
+    //Nao pode remover quem ja tem fatura
+    bool temPartida = ctx.Faturas.Any(p =>
+        p.ConsumidorId == consumidorEncontrado.Id);
+    if (temPartida) 
+    {
+        return Results.BadRequest("O Participante já possui pelo menos 1 partida e por isso não pode ser removido!");
+    }
+    ctx.Consumidores.Remove(consumidorEncontrado);
+    ctx.SaveChanges();
+    return Results.Ok(consumidorEncontrado);
 });
 
 app.Run();

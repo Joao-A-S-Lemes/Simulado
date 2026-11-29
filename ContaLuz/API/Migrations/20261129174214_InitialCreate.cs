@@ -56,6 +56,12 @@ namespace API.Migrations
                 });
 
             migrationBuilder.CreateIndex(
+                name: "IX_Consumidores_Cpf",
+                table: "Consumidores",
+                column: "Cpf",
+                unique: true);
+
+            migrationBuilder.CreateIndex(
                 name: "IX_Faturas_ConsumidorId",
                 table: "Faturas",
                 column: "ConsumidorId");

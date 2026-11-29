@@ -39,6 +39,9 @@ namespace API.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("Cpf")
+                        .IsUnique();
+
                     b.ToTable("Consumidores");
                 });
 
