@@ -163,7 +163,7 @@ app.MapDelete("/api/consumidor/remover/{cpf}", ([FromRoute] string cpf, [FromSer
         p.ConsumidorId == consumidorEncontrado.Id);
     if (temPartida) 
     {
-        return Results.BadRequest("O Participante já possui pelo menos 1 partida e por isso não pode ser removido!");
+        return Results.BadRequest("O Participante já possui pelo menos 1 fatura e por isso não pode ser removido!");
     }
     ctx.Consumidores.Remove(consumidorEncontrado);
     ctx.SaveChanges();
