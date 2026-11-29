@@ -11,5 +11,6 @@ public class Fatura
     public double IluminacaoPublica {get; set;}
     public double Icms {get; set;}
     public double TotalPagar {get; set;}
+    public double ValorEnergia {get; set;}
     public DateTime CriadoEm {get; set;} = DateTime.Now;
 }

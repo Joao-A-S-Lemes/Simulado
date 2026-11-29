@@ -18,7 +18,7 @@ public class AppDataContext : DbContext
             .IsUnique();
 
         modelBuilder.Entity<Fatura>()
-            .HasIndex(p => p.Consumidor)
+            .HasIndex(f => new { f.ConsumidorId, f.Mes, f.Ano })
             .IsUnique();
     }
 }

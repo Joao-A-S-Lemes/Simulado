@@ -82,9 +82,13 @@ namespace API.Migrations
                     b.Property<double>("TotalPagar")
                         .HasColumnType("REAL");
 
+                    b.Property<double>("ValorEnergia")
+                        .HasColumnType("REAL");
+
                     b.HasKey("Id");
 
-                    b.HasIndex("ConsumidorId");
+                    b.HasIndex("ConsumidorId", "Mes", "Ano")
+                        .IsUnique();
 
                     b.ToTable("Faturas");
                 });

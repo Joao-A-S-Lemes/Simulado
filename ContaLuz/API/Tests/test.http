@@ -25,3 +25,21 @@ Content-Type: application/json
 
 ### Remover
 DELETE  http://localhost:5100/api/consumidor/remover/123.456.789-00
+
+### 400: mês 13
+POST http://localhost:5100/api/fatura/cadastrar
+Content-Type: application/json
+
+{ "consumidorId": 1, "mes": 13, "ano": 2026, "consumoKwh": 250, "bandeira": "amarela" }
+
+### 404: consumidor inexistente
+POST http://localhost:5100/api/fatura/cadastrar
+Content-Type: application/json
+
+{ "consumidorId": 99, "mes": 10, "ano": 2026, "consumoKwh": 250, "bandeira": "amarela" }
+
+### 201: válida (rode duas vezes: a segunda deve dar 400 de duplicada)
+POST http://localhost:5100/api/fatura/cadastrar
+Content-Type: application/json
+
+{ "consumidorId": 2, "mes": 10, "ano": 2026, "consumoKwh": 250, "bandeira": "Amarela" }

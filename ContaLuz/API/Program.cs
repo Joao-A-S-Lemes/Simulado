@@ -159,33 +159,50 @@ app.MapDelete("/api/consumidor/remover/{cpf}", ([FromRoute] string cpf, [FromSer
     return Results.Ok(consumidorEncontrado);
 });
 
-app.MapPost("api/fatura/cadastrar", ([FromBody] Fatura fatura, [FromServices] AppDataContext ctx) =>
+app.MapPost("/api/fatura/cadastrar", ([FromBody] Fatura fatura, [FromServices] AppDataContext ctx) =>
 {
+    // 1. Validações dos dados recebidos (não precisam do banco)
+    if (fatura.Mes < 1 || fatura.Mes > 12)
+    {
+        return Results.BadRequest("Mês inválido (1 a 12).");
+    }
+
+    if (fatura.Ano < 2000)
+    {
+        return Results.BadRequest("Ano inválido (a partir de 2000).");
+    }
+
+    if (fatura.ConsumoKwh <= 0)
+    {
+        return Results.BadRequest("O consumo deve ser maior que zero.");
+    }
+
+    string bandeira = fatura.Bandeira.Trim().ToLower();
+    if (bandeira != "verde" && bandeira != "amarela" && bandeira != "vermelha")
+    {
+        return Results.BadRequest("Bandeira inválida (verde, amarela ou vermelha).");
+    }
+
+    // 2. Validações que consultam o banco
     Consumidor? consumidor = ctx.Consumidores.Find(fatura.ConsumidorId);
     if (consumidor is null)
     {
         return Results.NotFound("Consumidor não encontrado.");
     }
 
-    if (fatura.Mes < 1 || fatura.Mes > 12)
+    bool duplicada = ctx.Faturas.Any(x =>
+        x.ConsumidorId == fatura.ConsumidorId && x.Mes == fatura.Mes && x.Ano == fatura.Ano);
+    if (duplicada)
     {
-        Results.BadRequest("Mes invalido");
+        return Results.BadRequest("Já existe uma fatura para esse consumidor, mês e ano.");
     }
 
-    if (fatura.Ano < 2000)
-    {
-        Results.BadRequest("Ano invalido");
-    }
-
-    if (fatura.ConsumoKwh < 0)
-    {
-        Results.BadRequest("Consumo invalido");
-    }
-
-    fatura.Consumidor = consumidor;     
+    // 3. Gravar (os cálculos entram no passo 3)
+    fatura.Bandeira = bandeira;
+    fatura.Consumidor = consumidor;
     ctx.Faturas.Add(fatura);
     ctx.SaveChanges();
-    return Results.Created("", fatura); 
+    return Results.Created("", fatura);
 });
 
 app.Run();
