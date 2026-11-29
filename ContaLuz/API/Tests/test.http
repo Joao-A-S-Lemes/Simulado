@@ -1,0 +1,13 @@
+### Cadastrar
+POST http://localhost:5100/api/consumidor/cadastrar
+Content-Type: application/json
+
+{
+    "Nome": "Pedro Macedo",
+    "Cpf" : "123.456.789.00",
+    "Cidade": "Curitiba"
+}
+
+### Listar
+GET http://localhost:5100/api/consumidor/listar
+

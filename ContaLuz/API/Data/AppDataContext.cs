@@ -8,4 +8,13 @@ public class AppDataContext : DbContext
     {
         optionsBuilder.UseSqlite("Data Source=Data/Consumidor.db");
     }
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        base.OnModelCreating(modelBuilder);
+
+        modelBuilder.Entity<Consumidor>()
+            .HasIndex(p => p.Cpf)
+            .IsUnique();
+    }
 }
