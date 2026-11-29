@@ -267,6 +267,25 @@ app.MapGet("/api/fatura/total-arrecadado", ([FromServices] AppDataContext ctx) =
     return Results.Ok(new { totalArrecadado = Math.Round(total, 2) });
 });
 
+app.MapGet("/api/fatura/buscar/{cpf}/{mes}/{ano}", (
+    [FromRoute] string cpf,
+    [FromRoute] int mes,
+    [FromRoute] int ano,
+    [FromServices] AppDataContext ctx) =>
+{
+    string cpfTratado = new string(cpf.Where(char.IsDigit).ToArray());
+
+    Fatura? fatura = ctx.Faturas
+        .Include(x => x.Consumidor)
+        .FirstOrDefault(x => x.Consumidor!.Cpf == cpfTratado && x.Mes == mes && x.Ano == ano);
+    if (fatura is null)
+    {
+        return Results.NotFound("Fatura não encontrada.");
+    }
+
+    return Results.Ok(fatura);
+});
+
 app.UseCors("AcessoTotal");
 
 app.Run();
