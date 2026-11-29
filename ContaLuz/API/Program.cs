@@ -5,6 +5,17 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddDbContext<AppDataContext>();
 
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("AcessoTotal", policy =>
+    {
+        policy
+            .AllowAnyOrigin()
+            .AllowAnyHeader()
+            .AllowAnyMethod();
+    });
+});
+
 var app = builder.Build();
 
 app.MapGet("/", () => "Conta de Luz");
@@ -197,7 +208,16 @@ app.MapPost("/api/fatura/cadastrar", ([FromBody] Fatura fatura, [FromServices] A
         return Results.BadRequest("Já existe uma fatura para esse consumidor, mês e ano.");
     }
 
-    // 3. Gravar (os cálculos entram no passo 3)
+    // 3. Cálculos (todos com 2 casas decimais)
+    double adicionalPorKwh = AdicionalBandeiraPorKwh(bandeira);
+
+    fatura.ValorEnergia = Math.Round(fatura.ConsumoKwh * TarifaPorKwh(fatura.ConsumoKwh), 2);
+    fatura.AdicionalBandeira = Math.Round(fatura.ConsumoKwh * adicionalPorKwh, 2);
+    fatura.IluminacaoPublica = Math.Round(Math.Min(fatura.ValorEnergia * 0.05, 25.00), 2);
+    fatura.Icms = Math.Round((fatura.ValorEnergia + fatura.AdicionalBandeira) * 0.18, 2);
+    fatura.TotalPagar = Math.Round(fatura.ValorEnergia + fatura.AdicionalBandeira + fatura.IluminacaoPublica, 2);
+
+    // 4. Gravar
     fatura.Bandeira = bandeira;
     fatura.Consumidor = consumidor;
     ctx.Faturas.Add(fatura);
@@ -205,4 +225,78 @@ app.MapPost("/api/fatura/cadastrar", ([FromBody] Fatura fatura, [FromServices] A
     return Results.Created("", fatura);
 });
 
+app.MapGet("/api/fatura/listar", ([FromServices] AppDataContext ctx) =>
+{
+    if (!ctx.Faturas.Any())
+    {
+        return Results.NotFound("Nenhuma fatura cadastrada.");
+    }
+
+    // Include traz o consumidor junto com cada fatura
+    return Results.Ok(ctx.Faturas.Include(x => x.Consumidor).ToList());
+});
+
+app.MapDelete("/api/fatura/remover/{cpf}/{mes}/{ano}", (
+    [FromRoute] string cpf,
+    [FromRoute] int mes,
+    [FromRoute] int ano,
+    [FromServices] AppDataContext ctx) =>
+{
+    string cpfTratado = new string(cpf.Where(char.IsDigit).ToArray());
+
+    Fatura? fatura = ctx.Faturas
+        .FirstOrDefault(x => x.Consumidor!.Cpf == cpfTratado && x.Mes == mes && x.Ano == ano);
+    if (fatura is null)
+    {
+        return Results.NotFound("Fatura não encontrada.");
+    }
+
+    ctx.Faturas.Remove(fatura);
+    ctx.SaveChanges();
+    return Results.Ok(fatura);
+});
+
+app.MapGet("/api/fatura/total-arrecadado", ([FromServices] AppDataContext ctx) =>
+{
+    if (!ctx.Faturas.Any())
+    {
+        return Results.NotFound("Nenhuma fatura cadastrada.");
+    }
+
+    double total = ctx.Faturas.ToList().Sum(x => x.TotalPagar);
+    return Results.Ok(new { totalArrecadado = Math.Round(total, 2) });
+});
+
+app.UseCors("AcessoTotal");
+
 app.Run();
+
+static double TarifaPorKwh(double consumo)
+{
+    if (consumo <= 100)
+    {
+        return 0.50;
+    }
+    if (consumo <= 200)
+    {
+        return 0.65;
+    }
+    if (consumo <= 300)
+    {
+        return 0.80;
+    }
+    return 1.00;
+}
+
+static double AdicionalBandeiraPorKwh(string bandeira)
+{
+    if (bandeira == "verde")
+    {
+        return 0.0;
+    }
+    if (bandeira == "amarela")
+    {
+        return 0.02;
+    }
+    return 0.05;    // vermelha (a bandeira já foi validada acima)
+}
